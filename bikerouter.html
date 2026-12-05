@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>Naar BikeRouter</title>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const rawLonlats = params.get("lonlats") || "";
+    const profile = params.get("profile") || "hiking-beta";
+    const layer = params.get("layer") || "standard";
+    const zoom = params.get("zoom") || "14";
+    const lat = params.get("lat") || "51.0800";
+    const lon = params.get("lon") || "3.3530";
+
+    const lonlats = rawLonlats.replace(/[_|]/g, ";");
+    const target =
+      `https://bikerouter.de/&lng=nl` +
+      `#map=${zoom}/${lat}/${lon}/${layer}` +
+      `&lonlats=${lonlats}&profile=${profile}`;
+
+    if (rawLonlats) {
+      window.location.replace(target);
+    }
+  </script>
+</head>
+<body>
+  <p>Route wordt geopend in BikeRouter...</p>
+</body>
+</html>
