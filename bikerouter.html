@@ -14,9 +14,9 @@
     const lng = params.get("lng") || "nl";
     const lonlats = rawLonlats.replace(/[_|]/g, ";");
     const target =
-      `https://bikerouter.de/` +
+      `https://bikerouter.de/?lng=${lng}` +
       `#map=${zoom}/${lat}/${lon}/${layer}` +
-      `&lonlats=${lonlats}&profile=${profile}&lng=${lng}`;
+      `&lonlats=${lonlats}&profile=${profile}`;
 
     if (rawLonlats) {
       window.location.replace(target);
