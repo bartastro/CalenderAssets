@@ -1,0 +1,32 @@
+# Geëxporteerde data, logs en tekstbestanden
+*.json
+*.txt
+
+# Python cache en build-bestanden
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtuele omgevingen
+.venv/
+venv/
+env/
+ENV/
+
+# Omgevingsvariabelen & credentials (veiligheid)
+.env
+*.env
+token.json
+credentials.json
+
+# Editor- en OS-bestanden
+.vscode/
+.idea/
+*.swp
+*~
+*workspace
+.DS_Store
+Thumbs.db
