@@ -11,12 +11,12 @@
     const zoom = params.get("zoom") || "14";
     const lat = params.get("lat") || "51.0800";
     const lon = params.get("lon") || "3.3530";
-
+    const lng = params.get("lng") || "nl"
     const lonlats = rawLonlats.replace(/[_|]/g, ";");
     const target =
-      `https://bikerouter.de/&lng=nl` +
+      `https://bikerouter.de/` +
       `#map=${zoom}/${lat}/${lon}/${layer}` +
-      `&lonlats=${lonlats}&profile=${profile}`;
+      `&lonlats=${lonlats}&profile=${profile}&lng=${lng}`;
 
     if (rawLonlats) {
       window.location.replace(target);
