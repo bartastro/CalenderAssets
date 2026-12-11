@@ -72,7 +72,7 @@
       return Math.max(2, Math.min(18, Math.floor(Math.min(zoomLon, zoomLat))));
     }
 
-    
+
     try {
       const params = new URLSearchParams(window.location.search);
       const rawLonlats = params.get("lonlats") || "";
@@ -105,8 +105,14 @@
 
       linkEl.href = target;
 
+      const dpr = window.devicePixelRatio || 1;
+      const physW = Math.round(window.screen.width * dpr);
+      const physH = Math.round(window.screen.height * dpr);
+
       showDebug(
-        `Venster: ${window.innerWidth} x ${window.innerHeight}\n` +
+        `Venster (inner): ${window.innerWidth} x ${window.innerHeight}\n` +
+        `Scherm (screen): ${window.screen.width} x ${window.screen.height}\n` +
+        `DPR: ${dpr} (geschat fysiek: ${physW} x ${physH})\n` +
         `Aantal punten: ${points.length}\n` +
         `Berekend zoom: ${zoom}\n\n` +
         `Target URL:\n${target}`
