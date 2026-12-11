@@ -58,8 +58,8 @@
 
       const isPhone = isSmartphoneViewport();
       // Liever iets te ruim (lager zoomgetal) op smartphone dan een deel buiten beeld
-      const paddingFactor = isPhone ? 0.72 : 0.82;
-      const uiMargin = isPhone ? 70 : 80;
+      const paddingFactor = isPhone ? 0.76 : 0.82;  # 0.76 was 0.72
+      const uiMargin = isPhone ? 50 : 80;           # 50 was 70
 
       const centerY = latToMercatorY(centerLat);
       let maxDeltaLon = 0;
@@ -123,7 +123,7 @@
       const physH = Math.round(window.screen.height * dpr);
 
       showDebug(
-        `V2` +
+        `V3\n` +
         `Venster (inner): ${window.innerWidth} x ${window.innerHeight}\n` +
         `Scherm (screen): ${window.screen.width} x ${window.screen.height}\n` +
         `DPR: ${dpr} (geschat fysiek: ${physW} x ${physH})\n` +
