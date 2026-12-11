@@ -4,21 +4,69 @@
   <meta charset="UTF-8">
   <title>Naar BikeRouter</title>
   <script>
+    function latToMercatorY(lat) {
+      const rad = (lat * Math.PI) / 180;
+      return Math.log(Math.tan(Math.PI / 4 + rad / 2));
+    }
+
+    function calcDynamicZoom(centerLat, centerLon, points, widthPx, heightPx, fallbackZoom = "14", paddingFactor = 0.85) {
+      if (!points.length) return fallbackZoom;
+
+      const centerY = latToMercatorY(centerLat);
+      let maxDeltaLon = 0;
+      let maxDeltaY = 0;
+
+      for (const [lat, lon] of points) {
+        maxDeltaLon = Math.max(maxDeltaLon, Math.abs(lon - centerLon));
+        maxDeltaY = Math.max(maxDeltaY, Math.abs(latToMercatorY(lat) - centerY));
+      }
+
+      if (maxDeltaLon === 0 && maxDeltaY === 0) return 15;
+
+      const effW = Math.max(200, widthPx) * paddingFactor;
+      const effH = Math.max(200, heightPx) * paddingFactor;
+
+      const zoomLon = maxDeltaLon > 0
+        ? Math.log2((effW * 360) / (2 * maxDeltaLon * 256))
+        : Infinity;
+      const zoomLat = maxDeltaY > 0
+        ? Math.log2((effH * 2 * Math.PI) / (2 * maxDeltaY * 256))
+        : Infinity;
+
+      return Math.max(2, Math.min(18, Math.floor(Math.min(zoomLon, zoomLat))));
+    }
+
     const params = new URLSearchParams(window.location.search);
     const rawLonlats = params.get("lonlats") || "";
     const profile = params.get("profile") || "hiking-beta";
     const layer = params.get("layer") || "standard";
-    const zoom = params.get("zoom") || "14";
-    const lat = params.get("lat") || "51.0800";
-    const lon = params.get("lon") || "3.3530";
-    const lng = params.get("lng") || "nl";
-    const lonlats = rawLonlats.replace(/[_|]/g, ";");
+    const fallbackZoom = params.get("zoom") || "14";
+    const lat = parseFloat(params.get("lat") || "51.0800");
+    const lon = parseFloat(params.get("lon") || "3.3530");
+    const lng = params.get("lng") || "nl";[cite: 2]
+
+    // In lonlats staan paren als "lon,lat", gescheiden door '_' of '|' (of ';' indien al zo aangeleverd)
+    const points = rawLonlats
+      .split(/[_|;]/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .map((pair) => {
+        const [lonStr, latStr] = pair.split(",");
+        return [parseFloat(latStr), parseFloat(lonStr)];
+      })
+      .filter(([pLat, pLon]) => !Number.isNaN(pLat) && !Number.isNaN(pLon));
+
+    const lonlats = points.map(([pLat, pLon]) => `${pLon},${pLat}`).join(";");
+    const zoom = (!Number.isNaN(lat) && !Number.isNaN(lon))
+      ? calcDynamicZoom(lat, lon, points, window.innerWidth, window.innerHeight, fallbackZoom)
+      : fallbackZoom;
+
     const target =
       `https://bikerouter.de/?lng=${lng}` +
       `#map=${zoom}/${lat}/${lon}/${layer}` +
-      `&lonlats=${lonlats}&profile=${profile}`;
+      `&lonlats=${lonlats}&profile=${profile}`;[cite: 2]
 
-    if (rawLonlats) {
+    if (lonlats) {
       window.location.replace(target);
     }
   </script>
