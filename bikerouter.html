@@ -57,9 +57,17 @@
       if (!points.length) return fallbackZoom;
 
       const isPhone = isSmartphoneViewport();
-      // Liever iets te ruim (lager zoomgetal) op smartphone dan een deel buiten beeld
-      const paddingFactor = isPhone ? 0.76 : 0.82;  // 0.76 was 0.72
-      const uiMargin = isPhone ? 50 : 80;           // 50 was 70
+      const safeHeight = Math.max(1, heightPx);
+      const aspectRatio = widthPx / safeHeight;
+      const isWideShallowPhone = isPhone && aspectRatio > 2.2;
+
+      // Kleiner getal = meer uitzoomen: extra marge bij extreem breed/laag telefoonvenster
+      const paddingFactor = isPhone
+        ? (isWideShallowPhone ? 0.64 : 0.76)
+        : 0.82;
+      const uiMargin = isPhone
+        ? (isWideShallowPhone ? 80 : 50)
+        : 80;
 
       const centerY = latToMercatorY(centerLat);
       let maxDeltaLon = 0;
@@ -123,7 +131,7 @@
       const physH = Math.round(window.screen.height * dpr);
 
       showDebug(
-        `V3\n` +
+        `V4\n` +
         `Venster (inner): ${window.innerWidth} x ${window.innerHeight}\n` +
         `Scherm (screen): ${window.screen.width} x ${window.screen.height}\n` +
         `DPR: ${dpr} (geschat fysiek: ${physW} x ${physH})\n` +
