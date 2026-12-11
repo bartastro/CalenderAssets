@@ -2,8 +2,44 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <title>Naar BikeRouter</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Debug: Doel-URL BikeRouter</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 16px;
+      line-height: 1.45;
+      word-break: break-all;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 12px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+    }
+    .fout {
+      color: #b00020;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <h3>Debugweergave BikeRouter-URL</h3>
+  <p id="status">Bezig met opbouwen...</p>
+  <pre id="debug-output"></pre>
+  <p><a id="open-link" href="#">Handmatig openen</a></p>
+
   <script>
+    const statusEl = document.getElementById("status");
+    const outEl = document.getElementById("debug-output");
+    const linkEl = document.getElementById("open-link");
+
+    function showDebug(tekst, isError = false) {
+      statusEl.textContent = isError ? "Er is een fout opgetreden:" : "Doel-URL opgebouwd (nog niet automatisch doorgestuurd):";
+      statusEl.className = isError ? "fout" : "";
+      outEl.textContent = tekst;
+    }
+
     function latToMercatorY(lat) {
       const rad = (lat * Math.PI) / 180;
       return Math.log(Math.tan(Math.PI / 4 + rad / 2));
@@ -36,42 +72,52 @@
       return Math.max(2, Math.min(18, Math.floor(Math.min(zoomLon, zoomLat))));
     }
 
-    const params = new URLSearchParams(window.location.search);
-    const rawLonlats = params.get("lonlats") || "";
-    const profile = params.get("profile") || "hiking-beta";
-    const layer = params.get("layer") || "standard";
-    const fallbackZoom = params.get("zoom") || "14";
-    const lat = parseFloat(params.get("lat") || "51.0800");
-    const lon = parseFloat(params.get("lon") || "3.3530");
-    const lng = params.get("lng") || "nl";[cite: 2]
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rawLonlats = params.get("lonlats") || "";
+      const profile = params.get("profile") || "hiking-beta";
+      const layer = params.get("layer") || "standard";
+      const fallbackZoom = params.get("zoom") || "14";
+      const lat = parseFloat(params.get("lat") || "51.0800");
+      const lon = parseFloat(params.get("lon") || "3.3530");
+      const lng = params.get("lng") || "nl";
 
-    // In lonlats staan paren als "lon,lat", gescheiden door '_' of '|' (of ';' indien al zo aangeleverd)
-    const points = rawLonlats
-      .split(/[_|;]/)
-      .map((item) => item.trim())
-      .filter(Boolean)
-      .map((pair) => {
-        const [lonStr, latStr] = pair.split(",");
-        return [parseFloat(latStr), parseFloat(lonStr)];
-      })
-      .filter(([pLat, pLon]) => !Number.isNaN(pLat) && !Number.isNaN(pLon));
+      const points = rawLonlats
+        .split(/[_|;]/)
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .map((pair) => {
+          const [lonStr, latStr] = pair.split(",");
+          return [parseFloat(latStr), parseFloat(lonStr)];
+        })
+        .filter(([pLat, pLon]) => !Number.isNaN(pLat) && !Number.isNaN(pLon));
 
-    const lonlats = points.map(([pLat, pLon]) => `${pLon},${pLat}`).join(";");
-    const zoom = (!Number.isNaN(lat) && !Number.isNaN(lon))
-      ? calcDynamicZoom(lat, lon, points, window.innerWidth, window.innerHeight, fallbackZoom)
-      : fallbackZoom;
+      const lonlats = points.map(([pLat, pLon]) => `${pLon},${pLat}`).join(";");
+      const zoom = (!Number.isNaN(lat) && !Number.isNaN(lon))
+        ? calcDynamicZoom(lat, lon, points, window.innerWidth, window.innerHeight, fallbackZoom)
+        : fallbackZoom;
 
-    const target =
-      `https://bikerouter.de/?lng=${lng}` +
-      `#map=${zoom}/${lat}/${lon}/${layer}` +
-      `&lonlats=${lonlats}&profile=${profile}`;[cite: 2]
+      const target =
+        `https://bikerouter.de/?lng=${lng}` +
+        `#map=${zoom}/${lat}/${lon}/${layer}` +
+        `&lonlats=${lonlats}&profile=${profile}`;
 
-    if (lonlats) {
-      window.location.replace(target);
+      linkEl.href = target;
+
+      showDebug(
+        `Venster: ${window.innerWidth} x ${window.innerHeight}\n` +
+        `Aantal punten: ${points.length}\n` +
+        `Berekend zoom: ${zoom}\n\n` +
+        `Target URL:\n${target}`
+      );
+
+      // Tijdelijk uitgezet voor testen:
+      // if (lonlats) {
+      //   window.location.replace(target);
+      // }
+    } catch (err) {
+      showDebug(`${err.name}: ${err.message}\n${err.stack || ""}`, true);
     }
   </script>
-</head>
-<body>
-  <p>Route wordt geopend in BikeRouter...</p>
 </body>
 </html>
