@@ -45,7 +45,7 @@
       return Math.log(Math.tan(Math.PI / 4 + rad / 2));
     }
 
-    function calcDynamicZoom(centerLat, centerLon, points, widthPx, heightPx, fallbackZoom = "14", paddingFactor = 0.85) {
+    function calcDynamicZoom(centerLat, centerLon, points, widthPx, heightPx, fallbackZoom = "14", paddingFactor = 0.72) {
       if (!points.length) return fallbackZoom;
 
       const centerY = latToMercatorY(centerLat);
@@ -59,19 +59,20 @@
 
       if (maxDeltaLon === 0 && maxDeltaY === 0) return 15;
 
-      const effW = Math.max(200, widthPx) * paddingFactor;
-      const effH = Math.max(200, heightPx) * paddingFactor;
+      const usableW = Math.max(200, widthPx - 80) * paddingFactor;
+      const usableH = Math.max(200, heightPx - 80) * paddingFactor;
 
       const zoomLon = maxDeltaLon > 0
-        ? Math.log2((effW * 360) / (2 * maxDeltaLon * 256))
+        ? Math.log2((usableW * 360) / (2 * maxDeltaLon * 256))
         : Infinity;
       const zoomLat = maxDeltaY > 0
-        ? Math.log2((effH * 2 * Math.PI) / (2 * maxDeltaY * 256))
+        ? Math.log2((usableH * 2 * Math.PI) / (2 * maxDeltaY * 256))
         : Infinity;
 
       return Math.max(2, Math.min(18, Math.floor(Math.min(zoomLon, zoomLat))));
     }
 
+    
     try {
       const params = new URLSearchParams(window.location.search);
       const rawLonlats = params.get("lonlats") || "";
