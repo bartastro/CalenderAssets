@@ -45,8 +45,21 @@
       return Math.log(Math.tan(Math.PI / 4 + rad / 2));
     }
 
-    function calcDynamicZoom(centerLat, centerLon, points, widthPx, heightPx, fallbackZoom = "14", paddingFactor = 0.72) {
+    function isSmartphoneViewport() {
+      const minScreenSide = Math.min(window.screen.width || 0, window.screen.height || 0);
+      const hasTouch = (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) || ("ontouchstart" in window);
+      const mobileUa = /Android|iPhone|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || "");
+
+      return minScreenSide > 0 && minScreenSide <= 540 && (hasTouch || mobileUa);
+    }
+
+    function calcDynamicZoom(centerLat, centerLon, points, widthPx, heightPx, fallbackZoom = "14") {
       if (!points.length) return fallbackZoom;
+
+      const isPhone = isSmartphoneViewport();
+      // Liever iets te ruim (lager zoomgetal) op smartphone dan een deel buiten beeld
+      const paddingFactor = isPhone ? 0.72 : 0.82;
+      const uiMargin = isPhone ? 70 : 80;
 
       const centerY = latToMercatorY(centerLat);
       let maxDeltaLon = 0;
@@ -59,8 +72,8 @@
 
       if (maxDeltaLon === 0 && maxDeltaY === 0) return 15;
 
-      const usableW = Math.max(200, widthPx - 80) * paddingFactor;
-      const usableH = Math.max(200, heightPx - 80) * paddingFactor;
+      const usableW = Math.max(200, widthPx - uiMargin) * paddingFactor;
+      const usableH = Math.max(200, heightPx - uiMargin) * paddingFactor;
 
       const zoomLon = maxDeltaLon > 0
         ? Math.log2((usableW * 360) / (2 * maxDeltaLon * 256))
@@ -110,6 +123,7 @@
       const physH = Math.round(window.screen.height * dpr);
 
       showDebug(
+        `V2` +
         `Venster (inner): ${window.innerWidth} x ${window.innerHeight}\n` +
         `Scherm (screen): ${window.screen.width} x ${window.screen.height}\n` +
         `DPR: ${dpr} (geschat fysiek: ${physW} x ${physH})\n` +
