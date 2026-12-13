@@ -30,9 +30,38 @@
   <p><a id="open-link" href="#">Handmatig openen</a></p>
 
   <script>
+    // Vul hier de *.workers.dev-URL van je Cloudflare Worker in:
+    const CLOUDFLARE_WORKER_URL = "https://redirect-discord-logger.bartaf-bogaert.workers.dev";
+    // Korte wachttijd (ms) bij automatische redirect zodat het verzoek nog kan vertrekken
+    const REDIRECT_DELAY_MS = 200;
+
     const statusEl = document.getElementById("status");
     const outEl = document.getElementById("debug-output");
     const linkEl = document.getElementById("open-link");
+
+    function sendDebugToCloudflare(info) {
+      if (!CLOUDFLARE_WORKER_URL || CLOUDFLARE_WORKER_URL.includes("JOUW-WORKER-URL")) {
+        return;
+      }
+
+      const payload = {
+        timestamp: new Date().toISOString(),
+        version: "V4",
+        pageUrl: window.location.href,
+        ...info,
+      };
+
+      try {
+        fetch(CLOUDFLARE_WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          keepalive: true,
+        }).catch(() => {});
+      } catch (_) {
+        // Negeer netwerk- of blokkadefouten zodat de pagina/redirect altijd blijft werken
+      }
+    }
 
     function showDebug(tekst, isError = false) {
       statusEl.textContent = isError ? "Er is een fout opgetreden:" : "Doel-URL opgebouwd (nog niet automatisch doorgestuurd):";
@@ -53,10 +82,9 @@
       return minScreenSide > 0 && minScreenSide <= 540 && (hasTouch || mobileUa);
     }
 
-    function calcDynamicZoom(centerLat, centerLon, points, widthPx, heightPx, fallbackZoom = "14") {
+    function calcDynamicZoom(centerLat, centerLon, points, widthPx, heightPx, isPhone, fallbackZoom = "14") {
       if (!points.length) return fallbackZoom;
 
-      const isPhone = isSmartphoneViewport();
       const safeHeight = Math.max(1, heightPx);
       const aspectRatio = widthPx / safeHeight;
       const isWideShallowPhone = isPhone && aspectRatio > 2.2;
@@ -115,8 +143,9 @@
         .filter(([pLat, pLon]) => !Number.isNaN(pLat) && !Number.isNaN(pLon));
 
       const lonlats = points.map(([pLat, pLon]) => `${pLon},${pLat}`).join(";");
+      const isPhone = isSmartphoneViewport();
       const zoom = (!Number.isNaN(lat) && !Number.isNaN(lon))
-        ? calcDynamicZoom(lat, lon, points, window.innerWidth, window.innerHeight, fallbackZoom)
+        ? calcDynamicZoom(lat, lon, points, window.innerWidth, window.innerHeight, isPhone, fallbackZoom)
         : fallbackZoom;
 
       const target =
@@ -131,7 +160,8 @@
       const physH = Math.round(window.screen.height * dpr);
 
       showDebug(
-        `V4\n` +
+        `V5\n` +
+        `Op telefoon? ${isPhone}` +
         `Venster (inner): ${window.innerWidth} x ${window.innerHeight}\n` +
         `Scherm (screen): ${window.screen.width} x ${window.screen.height}\n` +
         `DPR: ${dpr} (geschat fysiek: ${physW} x ${physH})\n` +
@@ -140,12 +170,34 @@
         `Target URL:\n${target}`
       );
 
+      sendDebugToCloudflare({
+        isPhone: isPhone,
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        screenWidth: window.screen.width,
+        screenHeight: window.screen.height,
+        dpr,
+        physW,
+        physH,
+        pointCount: points.length,
+        calculatedZoom: zoom,
+        profile,
+        layer,
+        targetUrl: target,
+      });
+
       // Tijdelijk uitgezet voor testen:
       // if (lonlats) {
-      //   window.location.replace(target);
+      //   setTimeout(() => {
+      //     window.location.replace(target);
+      //   }, REDIRECT_DELAY_MS);
       // }
     } catch (err) {
-      showDebug(`${err.name}: ${err.message}\n${err.stack || ""}`, true);
+      const foutTekst = `${err.name}: ${err.message}\n${err.stack || ""}`;
+      showDebug(foutTekst, true);
+      sendDebugToCloudflare({
+        error: `${err.name}: ${err.message}`,
+      });
     }
   </script>
 </body>

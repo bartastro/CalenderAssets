@@ -1,6 +1,7 @@
 # Geëxporteerde data, logs en tekstbestanden
 *.json
 *.txt
+*.json
 
 # Python cache en build-bestanden
 __pycache__/
