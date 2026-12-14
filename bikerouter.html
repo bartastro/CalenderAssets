@@ -32,9 +32,10 @@
   <script>
     // Vul hier de *.workers.dev-URL van je Cloudflare Worker in:
     const CLOUDFLARE_WORKER_URL = "https://redirect-discord-logger.bartaf-bogaert.workers.dev";
+    const DEBUG_TOKEN = "!MWGnW4$$2*@ApJ609IA!mgZIy5gKcJ5";
     // Korte wachttijd (ms) bij automatische redirect zodat het verzoek nog kan vertrekken
     const REDIRECT_DELAY_MS = 200;
-    const SCRIPT_VERSION = "V8";
+    const SCRIPT_VERSION = "V9";
 
     const statusEl = document.getElementById("status");
     const outEl = document.getElementById("debug-output");
@@ -55,7 +56,10 @@
       try {
         fetch(CLOUDFLARE_WORKER_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-Debug-Token": DEBUG_TOKEN
+          },
           body: JSON.stringify(payload),
           keepalive: true,
         }).catch(() => {});
