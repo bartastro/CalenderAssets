@@ -34,7 +34,7 @@
     const CLOUDFLARE_WORKER_URL = "https://redirect-discord-logger.bartaf-bogaert.workers.dev";
     // Korte wachttijd (ms) bij automatische redirect zodat het verzoek nog kan vertrekken
     const REDIRECT_DELAY_MS = 200;
-    const SCRIPT_VERSION = "V6";
+    const SCRIPT_VERSION = "V7";
 
     const statusEl = document.getElementById("status");
     const outEl = document.getElementById("debug-output");
@@ -174,7 +174,7 @@
 
       showDebug(
         `${SCRIPT_VERSION}\n` +
-        `Op telefoon? ${isPhone}` +
+        `Op telefoon? ${isPhone}\n` +
         `Venster (inner): ${window.innerWidth} x ${window.innerHeight}\n` +
         `Scherm (screen): ${window.screen.width} x ${window.screen.height}\n` +
         `DPR: ${dpr} (geschat fysiek: ${physW} x ${physH})\n` +
