@@ -3,31 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Debug: Doel-URL BikeRouter</title>
+  <title>Doorsturen naar BikeRouter...</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      padding: 16px;
-      line-height: 1.45;
-      word-break: break-all;
-    }
-    pre {
-      background: #f4f4f4;
-      padding: 12px;
-      border-radius: 6px;
-      white-space: pre-wrap;
+      padding: 20px;
+      line-height: 1.5;
+      color: #1f2328;
+      background: #ffffff;
     }
     .fout {
       color: #b00020;
       font-weight: 600;
     }
+    .fallback {
+      margin-top: 12px;
+      font-size: 0.95rem;
+    }
   </style>
 </head>
 <body>
-  <h3>Debugweergave BikeRouter-URL</h3>
-  <p id="status">Bezig met opbouwen...</p>
-  <pre id="debug-output"></pre>
-  <p><a id="open-link" href="#">Handmatig openen</a></p>
+  <p id="status">Bezig met doorsturen naar BikeRouter...</p>
+  <p id="fallback-wrap" class="fallback" hidden>
+    <a id="open-link" href="#">Klik hier om BikeRouter te openen</a>
+  </p>
 
   <script>
     // Vul hier de *.workers.dev-URL van je Cloudflare Worker in:
@@ -35,41 +34,14 @@
     const DEBUG_TOKEN = "!MWGnW4$$2*@ApJ609IA!mgZIy5gKcJ5";
     // Korte wachttijd (ms) bij automatische redirect zodat het verzoek nog kan vertrekken
     const REDIRECT_DELAY_MS = 200;
-    const SCRIPT_VERSION = "V10";
+    const SCRIPT_VERSION = "V11";
 
     const statusEl = document.getElementById("status");
-    const outEl = document.getElementById("debug-output");
+    const fallbackWrapEl = document.getElementById("fallback-wrap");
     const linkEl = document.getElementById("open-link");
 
-    function showDebugStatus(message, isError = false) {
-      let el = document.getElementById("cf-debug-banner");
-      if (!el) {
-        el = document.createElement("div");
-        el.id = "cf-debug-banner";
-        el.style.cssText = [
-          "position:fixed",
-          "bottom:8px",
-          "right:8px",
-          "z-index:99999",
-          "padding:6px 10px",
-          "font:12px/1.35 monospace",
-          "border-radius:6px",
-          "background:#1e1e1e",
-          "color:#f3f3f3",
-          "border:1px solid #555",
-          "max-width:90vw",
-        ].join(";");
-        document.body.appendChild(el);
-      }
-      el.style.borderColor = isError ? "#e55353" : "#4ea8de";
-      el.textContent = message;
-    }
-
     function sendDebugToCloudflare(info) {
-      if (!CLOUDFLARE_WORKER_URL || CLOUDFLARE_WORKER_URL.toUpperCase().includes("JOUW-WORKER-URL")) {
-        const msg = "[CF Debug] Geen geldige CLOUDFLARE_WORKER_URL ingesteld";
-        console.warn(msg);
-        showDebugStatus(msg, true);
+      if (!CLOUDFLARE_WORKER_URL || CLOUDFLARE_WORKER_URL.includes("JOUW-WORKER-URL")) {
         return;
       }
 
@@ -85,38 +57,23 @@
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Debug-Token": typeof DEBUG_TOKEN !== "undefined" ? DEBUG_TOKEN : "",
+            "X-Debug-Token": DEBUG_TOKEN,
           },
           body: JSON.stringify(payload),
           keepalive: true,
-        })
-          .then(async (res) => {
-            const text = await res.text().catch(() => "");
-            const ok = res.ok;
-            const msg = `[CF Debug] HTTP ${res.status}${text ? ` — ${text}` : ""}`;
-            if (ok) {
-              console.log(msg);
-            } else {
-              console.warn(msg);
-            }
-            showDebugStatus(msg, !ok);
-          })
-          .catch((err) => {
-            const msg = `[CF Debug] Fetch mislukt: ${err?.message || err}`;
-            console.error(msg);
-            showDebugStatus(msg, true);
-          });
-      } catch (err) {
-        const msg = `[CF Debug] Sync fout: ${err?.message || err}`;
-        console.error(msg);
-        showDebugStatus(msg, true);
+        }).catch(() => {});
+      } catch (_) {
+        // Negeer netwerk- of blokkadefouten zodat de pagina/redirect altijd blijft werken
       }
     }
 
-    function showDebug(tekst, isError = false) {
-      statusEl.textContent = isError ? "Er is een fout opgetreden:" : "Doel-URL opgebouwd (nog niet automatisch doorgestuurd):";
+    function showMessage(tekst, isError = false, targetUrl = "") {
+      statusEl.textContent = tekst;
       statusEl.className = isError ? "fout" : "";
-      outEl.textContent = tekst;
+      if (targetUrl) {
+        linkEl.href = targetUrl;
+        fallbackWrapEl.hidden = false;
+      }
     }
 
     function latToMercatorY(lat) {
@@ -180,7 +137,6 @@
       return Math.max(2, Math.min(18, Math.floor(Math.min(zoomLon, zoomLat))));
     }
 
-
     try {
       const params = new URLSearchParams(window.location.search);
       const rawLonlats = params.get("lonlats") || "";
@@ -203,8 +159,6 @@
 
       const lonlats = points.map(([pLat, pLon]) => `${pLon},${pLat}`).join(";");
       const isPhone = isSmartphoneViewport();
-      const hasTouch = (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) || ("ontouchstart" in window);
-      const mobileUa = /Android|iPhone|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || "");
       const os = detectOs();
       const zoom = (!Number.isNaN(lat) && !Number.isNaN(lon))
         ? calcDynamicZoom(lat, lon, points, window.innerWidth, window.innerHeight, isPhone, fallbackZoom)
@@ -215,25 +169,12 @@
         `#map=${zoom}/${lat}/${lon}/${layer}` +
         `&lonlats=${lonlats}&profile=${profile}`;
 
-      linkEl.href = target;
-
       const dpr = window.devicePixelRatio || 1;
       const physW = Math.round(window.screen.width * dpr);
       const physH = Math.round(window.screen.height * dpr);
 
-      showDebug(
-        `${SCRIPT_VERSION}\n` +
-        `Op telefoon? ${isPhone}\n` +
-        `Venster (inner): ${window.innerWidth} x ${window.innerHeight}\n` +
-        `Scherm (screen): ${window.screen.width} x ${window.screen.height}\n` +
-        `DPR: ${dpr} (geschat fysiek: ${physW} x ${physH})\n` +
-        `Aantal punten: ${points.length}\n` +
-        `Berekend zoom: ${zoom}\n\n` +
-        `Target URL:\n${target}`
-      );
-
       sendDebugToCloudflare({
-        isPhone: isPhone,
+        isPhone,
         os,
         innerWidth: window.innerWidth,
         innerHeight: window.innerHeight,
@@ -249,15 +190,16 @@
         targetUrl: target,
       });
 
-      // Tijdelijk uitgezet voor testen:
-      // if (lonlats) {
-      //   setTimeout(() => {
-      //     window.location.replace(target);
-      //   }, REDIRECT_DELAY_MS);
-      // }
+      if (lonlats) {
+        showMessage("Je wordt doorgestuurd naar BikeRouter...", false, target);
+        setTimeout(() => {
+          window.location.replace(target);
+        }, REDIRECT_DELAY_MS);
+      } else {
+        showMessage("Geen geldige routepunten (lonlats) gevonden in de URL.", true, target);
+      }
     } catch (err) {
-      const foutTekst = `${err.name}: ${err.message}\n${err.stack || ""}`;
-      showDebug(foutTekst, true);
+      showMessage(`Er is een fout opgetreden: ${err.message}`, true);
       sendDebugToCloudflare({
         error: `${err.name}: ${err.message}`,
       });
