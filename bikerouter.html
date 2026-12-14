@@ -34,6 +34,7 @@
     const CLOUDFLARE_WORKER_URL = "https://redirect-discord-logger.bartaf-bogaert.workers.dev";
     // Korte wachttijd (ms) bij automatische redirect zodat het verzoek nog kan vertrekken
     const REDIRECT_DELAY_MS = 200;
+    const SCRIPT_VERSION = "V6";
 
     const statusEl = document.getElementById("status");
     const outEl = document.getElementById("debug-output");
@@ -46,7 +47,7 @@
 
       const payload = {
         timestamp: new Date().toISOString(),
-        version: "V4",
+        version: SCRIPT_VERSION,
         pageUrl: window.location.href,
         ...info,
       };
@@ -72,6 +73,15 @@
     function latToMercatorY(lat) {
       const rad = (lat * Math.PI) / 180;
       return Math.log(Math.tan(Math.PI / 4 + rad / 2));
+    }
+
+    function detectOs(ua = navigator.userAgent || "") {
+      if (/Android/i.test(ua)) return "Android";
+      if (/iPhone|iPad|iPod/i.test(ua)) return "iOS";
+      if (/Windows NT/i.test(ua)) return "Windows";
+      if (/Mac OS X|Macintosh/i.test(ua) && !/iPhone|iPad|iPod/i.test(ua)) return "macOS";
+      if (/Linux/i.test(ua)) return "Linux";
+      return "Onbekend";
     }
 
     function isSmartphoneViewport() {
@@ -144,6 +154,9 @@
 
       const lonlats = points.map(([pLat, pLon]) => `${pLon},${pLat}`).join(";");
       const isPhone = isSmartphoneViewport();
+      const hasTouch = (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) || ("ontouchstart" in window);
+      const mobileUa = /Android|iPhone|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || "");
+      const os = detectOs();
       const zoom = (!Number.isNaN(lat) && !Number.isNaN(lon))
         ? calcDynamicZoom(lat, lon, points, window.innerWidth, window.innerHeight, isPhone, fallbackZoom)
         : fallbackZoom;
@@ -160,7 +173,7 @@
       const physH = Math.round(window.screen.height * dpr);
 
       showDebug(
-        `V5\n` +
+        `${SCRIPT_VERSION}\n` +
         `Op telefoon? ${isPhone}` +
         `Venster (inner): ${window.innerWidth} x ${window.innerHeight}\n` +
         `Scherm (screen): ${window.screen.width} x ${window.screen.height}\n` +
@@ -172,6 +185,7 @@
 
       sendDebugToCloudflare({
         isPhone: isPhone,
+        os,
         innerWidth: window.innerWidth,
         innerHeight: window.innerHeight,
         screenWidth: window.screen.width,
