@@ -35,14 +35,41 @@
     const DEBUG_TOKEN = "!MWGnW4$$2*@ApJ609IA!mgZIy5gKcJ5";
     // Korte wachttijd (ms) bij automatische redirect zodat het verzoek nog kan vertrekken
     const REDIRECT_DELAY_MS = 200;
-    const SCRIPT_VERSION = "V9";
+    const SCRIPT_VERSION = "V10";
 
     const statusEl = document.getElementById("status");
     const outEl = document.getElementById("debug-output");
     const linkEl = document.getElementById("open-link");
 
+    function showDebugStatus(message, isError = false) {
+      let el = document.getElementById("cf-debug-banner");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "cf-debug-banner";
+        el.style.cssText = [
+          "position:fixed",
+          "bottom:8px",
+          "right:8px",
+          "z-index:99999",
+          "padding:6px 10px",
+          "font:12px/1.35 monospace",
+          "border-radius:6px",
+          "background:#1e1e1e",
+          "color:#f3f3f3",
+          "border:1px solid #555",
+          "max-width:90vw",
+        ].join(";");
+        document.body.appendChild(el);
+      }
+      el.style.borderColor = isError ? "#e55353" : "#4ea8de";
+      el.textContent = message;
+    }
+
     function sendDebugToCloudflare(info) {
-      if (!CLOUDFLARE_WORKER_URL || CLOUDFLARE_WORKER_URL.includes("JOUW-WORKER-URL")) {
+      if (!CLOUDFLARE_WORKER_URL || CLOUDFLARE_WORKER_URL.toUpperCase().includes("JOUW-WORKER-URL")) {
+        const msg = "[CF Debug] Geen geldige CLOUDFLARE_WORKER_URL ingesteld";
+        console.warn(msg);
+        showDebugStatus(msg, true);
         return;
       }
 
@@ -58,13 +85,31 @@
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Debug-Token": DEBUG_TOKEN
+            "X-Debug-Token": typeof DEBUG_TOKEN !== "undefined" ? DEBUG_TOKEN : "",
           },
           body: JSON.stringify(payload),
           keepalive: true,
-        }).catch(() => {});
-      } catch (_) {
-        // Negeer netwerk- of blokkadefouten zodat de pagina/redirect altijd blijft werken
+        })
+          .then(async (res) => {
+            const text = await res.text().catch(() => "");
+            const ok = res.ok;
+            const msg = `[CF Debug] HTTP ${res.status}${text ? ` — ${text}` : ""}`;
+            if (ok) {
+              console.log(msg);
+            } else {
+              console.warn(msg);
+            }
+            showDebugStatus(msg, !ok);
+          })
+          .catch((err) => {
+            const msg = `[CF Debug] Fetch mislukt: ${err?.message || err}`;
+            console.error(msg);
+            showDebugStatus(msg, true);
+          });
+      } catch (err) {
+        const msg = `[CF Debug] Sync fout: ${err?.message || err}`;
+        console.error(msg);
+        showDebugStatus(msg, true);
       }
     }
 
