@@ -98,6 +98,26 @@
       return minScreenSide > 0 && minScreenSide <= 540 && (hasTouch || mobileUa);
     }
 
+    function getBrowserLocaleInfo() {
+      let browserTimeZone = "Onbekend";
+      try {
+        browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Onbekend";
+      } catch (_) {
+        // Fallback bij ontbrekende Intl-ondersteuning
+      }
+
+      const browserLang = navigator.language || "Onbekend";
+      const browserLanguages = Array.isArray(navigator.languages)
+        ? navigator.languages.slice(0, 5).join(", ")
+        : browserLang;
+
+      return {
+        browserLang,
+        browserLanguages,
+        browserTimeZone,
+      };
+    }
+
     function calcDynamicZoom(centerLat, centerLon, points, widthPx, heightPx, isPhone, fallbackZoom = "14") {
       if (!points.length) return fallbackZoom;
 
@@ -160,6 +180,7 @@
       const lonlats = points.map(([pLat, pLon]) => `${pLon},${pLat}`).join(";");
       const isPhone = isSmartphoneViewport();
       const os = detectOs();
+      const localeInfo = getBrowserLocaleInfo();
       const zoom = (!Number.isNaN(lat) && !Number.isNaN(lon))
         ? calcDynamicZoom(lat, lon, points, window.innerWidth, window.innerHeight, isPhone, fallbackZoom)
         : fallbackZoom;
@@ -187,6 +208,9 @@
         calculatedZoom: zoom,
         profile,
         layer,
+        urlLng: lng,
+        ...localeInfo,
+        referrer: document.referrer || "",
         targetUrl: target,
       });
 

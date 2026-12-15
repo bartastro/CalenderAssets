@@ -69,13 +69,21 @@ export default {
     const isWaarschijnlijkeScanner =
       /bot|crawler|spider|preview|headless|slurp|facebookexternalhit|whatsapp|telegram|discordbot|curl|python-requests/i.test(ua) ||
       /Council Bluffs/i.test(locatie);
-
+    const taalRegel =
+      data.urlLng || data.browserLang || data.browserLanguages
+        ? `**Taal:** URL \`${String(data.urlLng || "-").slice(0, 15)}\` | Browser \`${String(data.browserLang || "-").slice(0, 25)}\`${
+            data.browserLanguages ? ` (${String(data.browserLanguages).slice(0, 80)})` : ""
+          }`
+        : null;
+  
     // Alleen schone technische debug-velden overnemen
     const regels = [
       `**Tijd:** ${lokaleTijd}`,
       data.version ? `**Versie:** \`${String(data.version).slice(0, 30)}\`` : null,
       locatie ? `**Locatie (bij benadering):** ${String(locatie).slice(0, 120)}` : null,
       isWaarschijnlijkeScanner ? "**Bron-indicatie:** Mogelijke scanner / preview" : null,
+      taalRegel,
+      data.browserTimeZone ? `**Tijdzone browser:** \`${String(data.browserTimeZone).slice(0, 60)}\`` : null,
       data.os ? `**OS:** ${String(data.os).slice(0, 50)}` : null,
       data.isPhone !== undefined ? `**Telefoon:** ${data.isPhone ? "ja" : "nee"}` : null,
       data.innerWidth !== undefined && data.innerHeight !== undefined
@@ -89,6 +97,7 @@ export default {
       data.pointCount !== undefined ? `**Punten:** ${String(data.pointCount).slice(0, 50)}` : null,
       data.profile ? `**Profiel:** \`${String(data.profile).slice(0, 80)}\`` : null,
       data.error ? `**Fout:** ${String(data.error).slice(0, 300)}` : null,
+      data.referrer ? `**Referrer:** \`${String(data.referrer).slice(0, 300)}\`` : null,
       data.targetUrl ? `**Doel:** \`${String(data.targetUrl).slice(0, 400)}\`` : null,
     ].filter(Boolean);
 
